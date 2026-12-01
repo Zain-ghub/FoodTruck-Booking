@@ -5,6 +5,7 @@ using Burgers.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
+using Microsoft.Extensions.Logging;
 namespace Burgers.Api.Controllers
 {
     [ApiController]
@@ -12,14 +13,17 @@ namespace Burgers.Api.Controllers
     public class BookingsController : ControllerBase
     {
 
-
+        private readonly IBookingEventPublisher _publisher ;
         private readonly IBookingService _bookingService;
         private readonly IHubContext<BookingsHub> _hubContext;
+        private readonly ILogger<BookingsController> _logger;
 
-        public BookingsController(IBookingService bookingservice, IHubContext<BookingsHub> hubContext)
+        public BookingsController(IBookingService bookingservice, IHubContext<BookingsHub> hubContext , IBookingEventPublisher publisher, ILogger<BookingsController> logger)
         {
             _bookingService = bookingservice;
             _hubContext = hubContext;
+            _publisher = publisher;
+            _logger = logger;
         }
         [HttpPost]
         public async Task<ActionResult<BookingResponseDto>> PostBooking(CreateBookingDto dto)
@@ -36,7 +40,19 @@ namespace Burgers.Api.Controllers
                 Address = dto.Address,
             };
             var res = _bookingService.CreateBooking(entity);
-            await _hubContext.Clients.All.SendAsync("bookingCreated", new {res.Id, res.CustomerName, res.BookingDate, res.Address });
+
+            try
+            {
+                await _hubContext.Clients.All.SendAsync("bookingCreated", new {res.Id, res.CustomerName, res.BookingDate, res.Address });
+            }
+            catch (Exception ex) { _logger.LogError(ex, $"Failed to publish booking {res.Id} to SignalR"); }
+
+            try
+            {
+                await _publisher.PublishBookingCreatedAsync(res);
+            }
+            catch (Exception ex) { _logger.LogError(ex , $"Failed to publish booking {res.Id} to Kafka"); }
+
             return Ok(new BookingResponseDto { Address = res.Address, BookingDate = res.BookingDate, Id = res.Id, Status = res.Status });
         }
         [Authorize]

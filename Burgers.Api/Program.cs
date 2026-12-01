@@ -1,8 +1,10 @@
 
 using Burgers.Api.Hubs;
+using Burgers.Api.Messaging;
 using Burgers.Core.Interfaces;
 using Burgers.Data;
 using Burgers.Services;
+using Confluent.Kafka;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Identity;
@@ -37,6 +39,16 @@ namespace Burgers.Api
             builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
             builder.Services.AddSignalR();
 
+            var producerConfig = new ProducerConfig
+            { 
+                BootstrapServers = builder.Configuration["Kafka:BootstrapServers"],
+                MessageTimeoutMs = 5000
+            };
+            
+
+            builder.Services.AddSingleton(x => new ProducerBuilder<string, string>(producerConfig).Build());
+
+            builder.Services.AddSingleton<IBookingEventPublisher , KafkaBookingEventPublisher>();
 
             var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? Array.Empty<string>();
 
