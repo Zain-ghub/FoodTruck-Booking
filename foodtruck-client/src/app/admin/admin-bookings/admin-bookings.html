@@ -1,8 +1,11 @@
 <section class="admin">
-  <header class="admin-head">
-    <h1>Bookings</h1>
+<header class="admin-head">
+  <h1>Bookings </h1>
+  <div class="head-actions">
+    <a routerLink="/admin/menu" class="ghost">Manage menu</a>
     <button class="ghost" (click)="logout()">Log out</button>
-  </header>
+  </div>
+</header>
 
   @if (error()) {
     <p class="error">{{ error() }}</p>

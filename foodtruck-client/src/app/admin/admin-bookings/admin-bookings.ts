@@ -1,6 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { Router } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { AdminService, Booking } from '../admin.spec';
 import { AuthService } from '../../auth.service';
 import { BookingNotificationsService } from '../booking-notifications.spec';
@@ -9,7 +10,7 @@ import { Subscription } from 'rxjs';
 
 @Component({
   selector: 'app-admin-bookings',
-  imports: [DatePipe],
+  imports: [DatePipe, RouterLink],
   templateUrl: './admin-bookings.html',
   styleUrl: './admin-bookings.css',
 })
@@ -24,6 +25,11 @@ export class AdminBookings implements OnInit, OnDestroy {
   loading = signal(true);
   error = signal('');
 
+  private byPriority = (a: Booking, b: Booking): number => {
+  const rank = (x: Booking) => (x.status === 'Pending' ? 0 : 1);
+  return rank(a) - rank(b) || b.id - a.id;
+};
+
   ngOnInit() {
     this.load();
     this.notif.start();
@@ -36,16 +42,16 @@ export class AdminBookings implements OnInit, OnDestroy {
     this.sub?.unsubscribe();
     this.notif.stop();
   }
-
-  load() {
-    this.admin.getBookings().subscribe({
-      next: (list) => {
-        this.bookings.set(list);
-        this.loading.set(false);
-      },
-      error: (err) => this.handleError(err),
-    });
-  }
+  
+load() {
+  this.admin.getBookings().subscribe({
+    next: (list) => {
+      this.bookings.set([...list].sort(this.byPriority));
+      this.loading.set(false);
+    },
+    error: (err) => this.handleError(err),
+  });
+}
 
   setStatus(id: number, action: 'confirm' | 'decline') {
     const call = action === 'confirm' ? this.admin.confirm(id) : this.admin.decline(id);

@@ -16,3 +16,5 @@ button { padding: .55rem 1rem; border: 0; border-radius: 8px; font-weight: 700; 
 .decline { background: transparent; color: #ff9a9a; border: 1px solid #5a1a1a; }
 .ghost { background: transparent; color: inherit; border: 1px solid #444; }
 .error { color: #ff6b6b; }
+.head-actions { display: flex; gap: .5rem; align-items: center; }
+.admin-head a.ghost { text-decoration: none; padding: .55rem 1rem; border-radius: 8px; font-weight: 700; }
